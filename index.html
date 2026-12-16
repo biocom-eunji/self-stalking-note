@@ -6,9 +6,8 @@
 <title>셀프 스토킹 노트</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="스토킹 노트">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet">
 <style>
 :root {
   /* layout: 한 열 기록지. 위에 고정 바, 아래로 날짜별 시간표. */
@@ -20,8 +19,8 @@
   --signal: #1d4ed8;
   --signal-ink: #ffffff;
   --mark: #e7ecfb;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --font-body: "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", sans-serif;
+  --font-mono: "SUIT Variable", "SUIT", -apple-system, "Apple SD Gothic Neo", sans-serif;
+  --font-body: "SUIT Variable", "SUIT", -apple-system, "Apple SD Gothic Neo", sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -40,6 +39,7 @@
 html, body { margin: 0; background: var(--paper); color: var(--ink); }
 body { font-family: var(--font-body); font-size: 16px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
 button, input, textarea { font: inherit; color: inherit; }
+.stamp, .dday, .day-head span, .when .auto, .sync, .edited, input[type=datetime-local] { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 
 .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px calc(96px + env(safe-area-inset-bottom)); }
@@ -97,6 +97,30 @@ input:focus, textarea:focus { border-color: var(--signal); }
 .btn.primary { background: var(--signal); border-color: var(--signal); color: var(--signal-ink); font-weight: 600; flex: 2; }
 .btn:disabled { opacity: .4; cursor: default; }
 
+.sec { margin-top: 30px; }
+.sec h2 { margin: 0 0 4px; font-size: 15px; font-weight: 700; border-bottom: 1px solid var(--ink); padding-bottom: 6px; }
+.sec .sub { margin: 6px 0 12px; font-size: 13px; color: var(--muted); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--ink); margin-top: 20px; }
+.stats div { padding: 12px 10px; text-align: center; }
+.stats div + div { border-left: 1px solid var(--ink); }
+.stats b { display: block; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stats span { font-size: 12px; color: var(--muted); }
+.bars { display: flex; flex-direction: column; gap: 6px; }
+.bar { display: grid; grid-template-columns: 76px 1fr 28px; gap: 8px; align-items: center; font-size: 14px; }
+.bar .n { text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar .k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { height: 12px; background: var(--mark); }
+.track i { display: block; height: 100%; background: var(--signal); }
+.hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; align-items: end; height: 96px; }
+.hours i { display: block; background: var(--signal); min-height: 2px; }
+.hours i.z { background: var(--line); }
+.hlab { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 11px; color: var(--muted); margin-top: 4px; }
+.co { padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+.co b { font-weight: 700; }
+.co small { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.co div { color: var(--muted); margin-top: 2px; }
+.co em { font-style: normal; color: var(--ink); }
+.thin { font-size: 13px; color: var(--muted); padding: 12px; border: 1px dashed var(--muted); }
 .fab { position: fixed; right: max(16px, calc(50% - 304px)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 6; min-height: 52px; padding: 0 22px; background: var(--signal); color: var(--signal-ink); border: 0; font-family: var(--font-mono); font-weight: 600; font-size: 14px; letter-spacing: .04em; cursor: pointer; box-shadow: 0 2px 0 var(--ink); }
 .foot { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 .link { background: none; border: 0; padding: 4px 0; color: var(--signal); cursor: pointer; text-decoration: underline; font: inherit; }
@@ -115,6 +139,7 @@ input:focus, textarea:focus { border-color: var(--signal); }
 
   <nav class="tabs" aria-label="화면 전환">
     <button id="tab-log" type="button">기록 보기</button>
+    <button id="tab-pat" type="button">패턴</button>
     <button id="tab-new" type="button">새 노트</button>
   </nav>
 
@@ -125,6 +150,10 @@ input:focus, textarea:focus { border-color: var(--signal); }
         <button class="link" id="copy-all" type="button">전체 기록 복사(백업)</button>
         <span class="sync" id="sync"></span>
       </div>
+    </section>
+
+    <section id="view-pat" hidden>
+      <div id="patterns"></div>
     </section>
 
     <section id="view-form" hidden>
@@ -243,7 +272,7 @@ input:focus, textarea:focus { border-color: var(--signal); }
     var el = $('dday');
     if (!list.length) { el.innerHTML = '관찰 <b>D+0</b> / 7'; return; }
     var n = Math.floor((startOfDay(Date.now()) - startOfDay(list[0].at)) / 86400000) + 1;
-    el.innerHTML = '관찰 <b>' + n + '</b>일째 / 7 · 기록 ' + list.length + '건';
+    el.innerHTML = '관찰 <b>' + n + '</b>일째' + (n <= 7 ? ' / 7' : ' · 7일 지남') + ' · ' + list.length + '건';
   }
 
   function render() {
@@ -289,6 +318,97 @@ input:focus, textarea:focus { border-color: var(--signal); }
       });
       tl.appendChild(day);
     });
+  }
+
+  function words(n, f) {
+    if (!n[f]) return [];
+    return (f === 'feel' ? n[f].split(/[,，]/) : [n[f]]).map(function (w) { return w.trim(); }).filter(Boolean);
+  }
+  function tally(list, f) {
+    var c = {};
+    list.forEach(function (n) { words(n, f).forEach(function (w) { c[w] = (c[w] || 0) + 1; }); });
+    return Object.keys(c).map(function (k) { return [k, c[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+  }
+  function barsEl(rows, max) {
+    var box = document.createElement('div'); box.className = 'bars';
+    rows.forEach(function (r) {
+      var row = document.createElement('div'); row.className = 'bar';
+      var k = document.createElement('span'); k.className = 'k'; k.textContent = r[0]; k.title = r[0];
+      var t = document.createElement('div'); t.className = 'track';
+      var i = document.createElement('i'); i.style.width = Math.max(4, Math.round(r[1] / max * 100)) + '%'; t.appendChild(i);
+      var n = document.createElement('span'); n.className = 'n'; n.textContent = r[1];
+      row.appendChild(k); row.appendChild(t); row.appendChild(n); box.appendChild(row);
+    });
+    return box;
+  }
+  function section(title, sub) {
+    var s = document.createElement('section'); s.className = 'sec';
+    var h = document.createElement('h2'); h.textContent = title; s.appendChild(h);
+    if (sub) { var p = document.createElement('p'); p.className = 'sub'; p.textContent = sub; s.appendChild(p); }
+    return s;
+  }
+  function renderPatterns() {
+    var root = $('patterns'); root.textContent = '';
+    var list = sorted();
+    if (list.length < 3) {
+      var e = document.createElement('div'); e.className = 'empty';
+      e.innerHTML = '<p><b>패턴을 보려면 기록이 더 필요해요.</b></p><p>3건 이상 쌓이면 여기에 나타나요. 지금 ' + list.length + '건이에요.</p>';
+      root.appendChild(e); return;
+    }
+    var days = {}; list.forEach(function (n) { days[dayKey(n.at)] = (days[dayKey(n.at)] || 0) + 1; });
+    var dayCount = Object.keys(days).length;
+    var st = document.createElement('div'); st.className = 'stats';
+    st.innerHTML = '<div><b>' + list.length + '</b><span>기록</span></div><div><b>' + dayCount + '</b><span>기록한 날</span></div><div><b>' + (list.length / dayCount).toFixed(1) + '</b><span>하루 평균</span></div>';
+    root.appendChild(st);
+
+    // 시간대
+    var hc = []; for (var h = 0; h < 24; h++) hc.push(0);
+    list.forEach(function (n) { hc[new Date(n.at).getHours()]++; });
+    var hmax = Math.max.apply(null, hc);
+    var s1 = section('몇 시에 많이 적었나', '시간대별 기록 수예요. 많이 적은 시간은 그만큼 많이 관찰된 시간이에요.');
+    var hb = document.createElement('div'); hb.className = 'hours';
+    hc.forEach(function (c, i) {
+      var b = document.createElement('i'); b.style.height = (c ? Math.max(6, Math.round(c / hmax * 100)) : 2) + '%';
+      if (!c) b.className = 'z'; b.title = i + '시 ' + c + '건'; hb.appendChild(b);
+    });
+    s1.appendChild(hb);
+    var hl = document.createElement('div'); hl.className = 'hlab';
+    ['0시', '6시', '12시', '18시'].forEach(function (t) { var sp = document.createElement('span'); sp.textContent = t; hl.appendChild(sp); });
+    s1.appendChild(hl); root.appendChild(s1);
+
+    // 날짜별
+    var s2 = section('날짜별 기록 수');
+    var keys = Object.keys(days).sort();
+    var dmax = Math.max.apply(null, keys.map(function (k) { return days[k]; }));
+    s2.appendChild(barsEl(keys.map(function (k) { var p = k.split('-'); return [Number(p[1]) + '/' + Number(p[2]), days[k]]; }), dmax));
+    root.appendChild(s2);
+
+    // 항목별 빈도
+    [['feel', '자주 쓴 감정 단어'], ['doing', '자주 나온 상황'], ['bodyState', '자주 나온 몸 상태'], ['place', '자주 있던 장소']].forEach(function (x) {
+      var t = tally(list, x[0]).slice(0, 8);
+      if (!t.length) return;
+      var s = section(x[1]); s.appendChild(barsEl(t, t[0][1])); root.appendChild(s);
+    });
+
+    // 같이 나온 것
+    var s3 = section('같이 나온 것', '같은 노트에 함께 적힌 항목이에요. 원인이 아니라 겹침만 보여줘요.');
+    var anchors = tally(list, 'feel').filter(function (a) { return a[1] >= 2; }).slice(0, 6);
+    var added = 0;
+    anchors.forEach(function (a) {
+      var co = {};
+      list.forEach(function (n) {
+        if (words(n, 'feel').indexOf(a[0]) === -1) return;
+        ['doing', 'bodyState', 'place'].forEach(function (f) { words(n, f).forEach(function (w) { co[LABELS[f] + ' ' + w] = (co[LABELS[f] + ' ' + w] || 0) + 1; }); });
+      });
+      var top = Object.keys(co).map(function (k) { return [k, co[k]]; }).filter(function (r) { return r[1] >= 2; }).sort(function (p, q) { return q[1] - p[1]; }).slice(0, 4);
+      if (!top.length) return;
+      var d = document.createElement('div'); d.className = 'co';
+      var b = document.createElement('b'); b.textContent = a[0]; var sm = document.createElement('small'); sm.textContent = a[1] + '번';
+      var l = document.createElement('div'); l.textContent = '함께: ' + top.map(function (r) { return r[0] + '(' + r[1] + ')'; }).join(' · ');
+      d.appendChild(b); d.appendChild(sm); d.appendChild(l); s3.appendChild(d); added++;
+    });
+    if (!added) { var th = document.createElement('p'); th.className = 'thin'; th.textContent = '같은 감정 단어가 2번 이상, 같은 상황이나 몸 상태와 2번 이상 겹치면 여기에 나타나요. 항목을 채울수록 잘 보여요.'; s3.appendChild(th); }
+    root.appendChild(s3);
   }
 
   function renderChips() {
@@ -338,16 +458,19 @@ input:focus, textarea:focus { border-color: var(--signal); }
   }
 
   function show(which) {
-    var isForm = which === 'form';
-    $('view-form').hidden = !isForm; $('view-log').hidden = isForm;
+    var isForm = which === 'form', isPat = which === 'pat';
+    $('view-form').hidden = !isForm; $('view-pat').hidden = !isPat; $('view-log').hidden = isForm || isPat;
     $('fab').hidden = isForm;
-    $('tab-log').setAttribute('aria-current', isForm ? 'false' : 'page');
+    $('tab-log').setAttribute('aria-current', which === 'log' ? 'page' : 'false');
+    $('tab-pat').setAttribute('aria-current', isPat ? 'page' : 'false');
     $('tab-new').setAttribute('aria-current', isForm ? 'page' : 'false');
     if (!isForm) { clearInterval(ticker); render(); }
+    if (isPat) renderPatterns();
   }
 
   function route() {
     if (location.hash === '#new') { if ($('view-form').hidden) openForm(null); }
+    else if (location.hash === '#pattern') { show('pat'); }
     else { show('log'); }
   }
   function go(h) { if (location.hash === h) route(); else location.hash = h; }
@@ -360,6 +483,7 @@ input:focus, textarea:focus { border-color: var(--signal); }
   /* ---------- 이벤트 ---------- */
   $('f-when').addEventListener('input', function () { whenTouched = true; $('when-state').textContent = '직접 수정함'; });
   $('tab-log').addEventListener('click', function () { go('#log'); });
+  $('tab-pat').addEventListener('click', function () { go('#pattern'); });
   $('tab-new').addEventListener('click', function () { if (location.hash === '#new') openForm(null); else go('#new'); });
   $('fab').addEventListener('click', function () { go('#new'); });
   $('cancel').addEventListener('click', function () { editingId = null; go('#log'); });
