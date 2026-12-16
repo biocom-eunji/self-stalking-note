@@ -235,7 +235,8 @@ input:focus, textarea:focus { border-color: var(--signal); }
   function startOfDay(ms) { var d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
 
   /* ---------- 저장 ---------- */
-  function readLocal() { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } }
+  function dropTest(o) { delete o.test1; return o; }
+  function readLocal() { try { return dropTest(JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { return {}; } }
   function writeLocal() { try { localStorage.setItem(LS, JSON.stringify(notes)); } catch (e) {} }
   function setSync(t) { $('sync').textContent = t; }
 
@@ -269,7 +270,7 @@ input:focus, textarea:focus { border-color: var(--signal); }
     if (syncing) { again = true; return Promise.resolve(); }
     syncing = true;
     return api('POST', Object.keys(notes).map(function (k) { return notes[k]; })).then(function (r) {
-      var merged = r.notes || {};
+      var merged = dropTest(r.notes || {});
       Object.keys(notes).forEach(function (k) {
         if (!merged[k] || (notes[k].updatedAt || 0) > (merged[k].updatedAt || 0)) merged[k] = notes[k];
       });
